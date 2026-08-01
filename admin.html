@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Panel - shopping.kiyaro</title>
+    <!-- Firebase App & Firestore SDK -->
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        body { background: #f8fafc; color: #334155; display: flex; flex-direction: column; min-height: 100vh; }
+        
+        .navbar { display: flex; justify-content: space-between; align-items: center; background: #0f172a; color: white; padding: 16px 35px; box-shadow: 0 4px 20px rgba(0,0,0,0.08); }
+        .logo { font-size: 20px; font-weight: bold; display: flex; align-items: center; gap: 8px; letter-spacing: 0.5px; }
+        .logo span { color: #f43f5e; }
+        
+        .nav-right { display: flex; gap: 15px; align-items: center; }
+        .nav-link { background: #1e293b; color: white; padding: 8px 16px; border-radius: 8px; text-decoration: none; font-size: 14px; font-weight: 500; transition: 0.2s; border: 1px solid #334155; }
+        .nav-link:hover { background: #334155; }
+
+        .container { max-width: 1150px; margin: 35px auto; padding: 0 20px; flex: 1; width: 100%; }
+
+        .tab-menu { display: flex; gap: 12px; margin-bottom: 25px; flex-wrap: wrap; }
+        .tab-btn { flex: 1; padding: 14px; background: #e2e8f0; border: none; font-size: 15px; font-weight: bold; border-radius: 10px; cursor: pointer; color: #475569; transition: all 0.2s ease; text-align: center; box-shadow: 0 2px 5px rgba(0,0,0,0.02); }
+        .tab-btn.active { background: #0f172a; color: white; box-shadow: 0 4px 12px rgba(15,23,42,0.2); }
+        
+        .badge-dot { background: #f43f5e; color: white; font-size: 11px; padding: 2px 8px; border-radius: 50px; font-weight: bold; margin-left: 6px; display: inline-block; vertical-align: middle; }
+
+        .tab-content { display: none; }
+        .tab-content.active { display: block; animation: fadeIn 0.3s ease; }
+
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+
+        .sub-tab-menu { display: flex; gap: 10px; margin-bottom: 25px; border-bottom: 2px solid #f1f5f9; padding-bottom: 12px; flex-wrap: wrap; }
+        .sub-tab-btn { padding: 9px 18px; background: #f1f5f9; border: none; font-size: 13px; font-weight: bold; border-radius: 8px; cursor: pointer; color: #64748b; transition: 0.2s; }
+        .sub-tab-btn.active { background: #0284c7; color: white; box-shadow: 0 2px 8px rgba(2,132,199,0.25); }
+
+        .sub-tab-pane { display: none; }
+        .sub-tab-pane.active { display: block; }
+
+        .admin-card { background: white; padding: 30px; border-radius: 14px; box-shadow: 0 4px 20px rgba(0,0,0,0.04); margin-bottom: 30px; border: 1px solid #e2e8f0; }
+        .admin-card h2 { margin-bottom: 22px; color: #0f172a; font-size: 20px; border-bottom: 2px solid #f8fafc; padding-bottom: 12px; display: flex; align-items: center; gap: 10px; }
+
+        .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 18px; }
+        .form-group { margin-bottom: 5px; }
+        .form-group label { display: block; font-weight: 600; margin-bottom: 6px; font-size: 13px; color: #475569; }
+        .form-group input, .form-group select, .form-group textarea { width: 100%; padding: 11px 14px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 14px; color: #1e293b; background: #fff; transition: border-color 0.2s; }
+        .form-group input:focus, .form-group select:focus, .form-group textarea:focus { outline: none; border-color: #0284c7; box-shadow: 0 0 0 3px rgba(2,132,199,0.1); }
+        
+        .btn-add { background: #10b981; color: white; border: none; padding: 13px 20px; font-size: 15px; font-weight: bold; border-radius: 8px; cursor: pointer; width: 100%; margin-top: 15px; transition: background 0.2s, box-shadow 0.2s; box-shadow: 0 4px 12px rgba(16,185,129,0.2); }
+        .btn-add:hover { background: #059669; }
+
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 14px; }
+        th, td { padding: 14px 12px; text-align: left; border-bottom: 1px solid #f1f5f9; }
+        th { background: #f8fafc; color: #0f172a; font-weight: 700; font-size: 13px; text-transform: uppercase; letter-spacing: 0.5px; }
+        
+        .product-thumb { width: 48px; height: 48px; object-fit: cover; border-radius: 8px; background: #f1f5f9; cursor: pointer; border: 1px solid #cbd5e1; transition: transform 0.2s; }
+        .product-thumb:hover { transform: scale(1.05); opacity: 0.9; }
+        .clickable-name { color: #0284c7; cursor: pointer; font-weight: 600; }
+        .clickable-name:hover { text-decoration: underline; }
+
+        .btn-delete { background: #ef4444; color: white; border: none; padding: 7px 14px; border-radius: 6px; cursor: pointer; font-size: 12px; font-weight: bold; transition: background 0.2s; }
+        .btn-delete:hover { background: #dc2626; }
+
+        .empty-text { text-align: center; color: #64748b; padding: 35px; font-size: 14px; background: #f8fafc; border-radius: 8px; border: 1px dashed #cbd5e1; }
+        
+        .order-box { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 18px; margin-bottom: 18px; transition: box-shadow 0.2s; }
+        .order-box:hover { box-shadow: 0 4px 15px rgba(0,0,0,0.04); }
+        .order-header { display: flex; justify-content: space-between; font-weight: bold; color: #0f172a; margin-bottom: 10px; border-bottom: 1px dashed #cbd5e1; padding-bottom: 8px; align-items: center; flex-wrap: wrap; gap: 8px; }
+        .code-badge { background: #dcfce7; color: #166534; padding: 5px 10px; border-radius: 6px; font-size: 13px; font-weight: bold; border: 1px solid #bbf7d0; }
+        
+        .order-actions-bar { display: flex; justify-content: space-between; align-items: center; margin-top: 12px; flex-wrap: wrap; gap: 12px; }
+        .status-buttons { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+        .status-btn { padding: 6px 12px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer; background: #fff; color: #475569; transition: 0.2s; }
+        .status-btn.active { background: #10b981; color: white; border-color: #10b981; box-shadow: 0 2px 6px rgba(16,185,129,0.2); }
+        
+        .btn-invoice-admin { background: #0284c7; color: white; border: none; padding: 7px 14px; border-radius: 6px; font-size: 12px; font-weight: bold; cursor: pointer; transition: background 0.2s; box-shadow: 0 2px 6px rgba(2,132,199,0.2); }
+        .btn-invoice-admin:hover { background: #0369a1; }
+
+        /* Popup Image Modal Styling */
+        .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); z-index: 1000; justify-content: center; align-items: center; backdrop-filter: blur(2px); }
+        .modal-box { background: white; padding: 25px; border-radius: 14px; width: 90%; max-width: 550px; box-shadow: 0 10px 30px rgba(0,0,0,0.2); position: relative; text-align: center; }
+        .modal-close { position: absolute; top: 12px; right: 15px; font-size: 24px; font-weight: bold; cursor: pointer; color: #ef4444; border: none; background: none; }
+        .modal-images-grid { display: flex; gap: 10px; justify-content: center; margin-top: 15px; flex-wrap: wrap; }
+        .modal-images-grid img { width: 140px; height: 140px; object-fit: cover; border-radius: 8px; border: 2px solid #cbd5e1; }
+
+        /* Invoice Modal Styling (Customer Panel Style) */
+        .invoice-modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.65); z-index: 1100; justify-content: center; align-items: center; backdrop-filter: blur(3px); }
+        .invoice-modal-box { background: white; padding: 30px; border-radius: 14px; width: 90%; max-width: 480px; box-shadow: 0 15px 35px rgba(0,0,0,0.25); position: relative; max-height: 90vh; overflow-y: auto; text-align: left; }
+        .invoice-header { text-align: center; border-bottom: 2px solid #0f172a; padding-bottom: 12px; margin-bottom: 18px; }
+        .invoice-header h2 { font-size: 22px; color: #0f172a; }
+        .invoice-header span { color: #f43f5e; }
+        .invoice-header p { font-size: 12px; color: #64748b; margin-top: 3px; }
+        .code-box { background: #f0fdf4; border: 2px dashed #22c55e; padding: 12px; border-radius: 8px; text-align: center; margin-bottom: 18px; }
+        .code-box h4 { color: #166534; font-size: 11px; text-transform: uppercase; margin-bottom: 4px; letter-spacing: 0.5px; }
+        .code-box .code-val { color: #15803d; font-size: 20px; font-weight: bold; letter-spacing: 1px; }
+        .invoice-details { font-size: 13px; color: #334155; margin-bottom: 15px; line-height: 1.6; background: #f8fafc; padding: 10px; border-radius: 6px; }
+        .invoice-items-table { width: 100%; border-collapse: collapse; margin-bottom: 15px; font-size: 13px; }
+        .invoice-items-table th, .invoice-items-table td { padding: 8px 6px; border-bottom: 1px solid #e2e8f0; text-align: left; }
+        .invoice-items-table th { background: #f8fafc; color: #0f172a; }
+        .invoice-summary { font-size: 13px; color: #334155; margin-bottom: 15px; border-top: 1px dashed #cbd5e1; padding-top: 10px; }
+        .invoice-summary div { display: flex; justify-content: space-between; margin-bottom: 6px; }
+        .invoice-summary .grand-total { font-size: 16px; font-weight: bold; color: #ef4444; border-top: 1px solid #cbd5e1; padding-top: 8px; margin-top: 5px; }
+        .invoice-actions-row { display: flex; gap: 10px; margin-top: 15px; }
+        .btn-inv-download { background: #0284c7; color: white; border: none; flex: 1; padding: 11px; border-radius: 8px; font-weight: bold; font-size: 13px; cursor: pointer; transition: background 0.2s; }
+        .btn-inv-download:hover { background: #0369a1; }
+        .btn-inv-print { background: #8b5cf6; color: white; border: none; flex: 1; padding: 11px; border-radius: 8px; font-weight: bold; font-size: 13px; cursor: pointer; transition: background 0.2s; }
+        .btn-inv-print:hover { background: #7c3aed; }
+        .btn-inv-close { background: #ef4444; color: white; border: none; width: 100%; margin-top: 10px; padding: 12px; border-radius: 8px; font-weight: bold; font-size: 14px; cursor: pointer; transition: background 0.2s; }
+        .btn-inv-close:hover { background: #dc2626; }
+    </style>
+</head>
+<body>
+
+    <div class="navbar">
+        <div class="logo">shopping<span>.kiyaro</span> - Admin Panel</div>
+        <div class="nav-right">
+            <a href="index.html" class="nav-link" target="_blank">🌐 View Live Store</a>
+        </div>
+    </div>
+
+    <div class="container">
+        <!-- Main Top Tabs -->
+        <div class="tab-menu">
+            <button class="tab-btn active" onclick="switchTab('ordersTab', this)">
+                📋 Orders Dashboard <span id="mainFreshBadge" class="badge-dot">0</span>
+            </button>
+            <button class="tab-btn" onclick="switchTab('stockTab', this)">📊 Stock & Product Management</button>
+        </div>
+
+        <!-- TAB 1: ORDERS DASHBOARD -->
+        <div id="ordersTab" class="tab-content active">
+            <div class="admin-card">
+                <h2>📋 Customer Orders & Verification</h2>
+                
+                <div class="sub-tab-menu">
+                    <button class="sub-tab-btn active" onclick="switchSubTab('freshPane', this)">🔴 Fresh Orders (<span id="countFresh">0</span>)</button>
+                    <button class="sub-tab-btn" onclick="switchSubTab('pendingPane', this)">🟡 Pending / In-Progress (<span id="countPending">0</span>)</button>
+                    <button class="sub-tab-btn" onclick="switchSubTab('deliveredPane', this)">🟢 Delivered Orders (<span id="countDelivered">0</span>)</button>
+                </div>
+
+                <div id="freshPane" class="sub-tab-pane active">
+                    <div id="freshOrdersContainer"><p class="empty-text">Loading fresh orders...</p></div>
+                </div>
+
+                <div id="pendingPane" class="sub-tab-pane">
+                    <div id="pendingOrdersContainer"><p class="empty-text">No pending orders found.</p></div>
+                </div>
+
+                <div id="deliveredPane" class="sub-tab-pane">
+                    <div id="deliveredOrdersContainer"><p class="empty-text">No delivered orders found.</p></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 2: STOCK & PRODUCT MANAGEMENT -->
+        <div id="stockTab" class="tab-content">
+            <div class="admin-card">
+                <h2>➕ Add New Product (Select up to 3 Photos from Device)</h2>
+                <form id="addProductForm" onsubmit="addNewProductToFirebase(event)">
+                    <div class="form-grid">
+                        <div class="form-group"><label>Product Name:</label><input type="text" id="pName" required placeholder="e.g. Stylish Casual Shoes"></div>
+                        <div class="form-group"><label>Price (Rs):</label><input type="number" id="pPrice" required placeholder="e.g. 799"></div>
+                        <div class="form-group">
+                            <label>Category:</label>
+                            <select id="pCategory" required>
+                                <option value="Shoes">Shoes</option>
+                                <option value="Dress">Dress</option>
+                                <option value="T-shirts">T-shirts</option>
+                                <option value="Kurti">Kurti</option>
+                                <option value="Suits">Suits</option>
+                                <option value="Plazo">Plazo</option>
+                                <option value="Lowers">Lowers</option>
+                                <option value="Under">Under</option>
+                            </select>
+                        </div>
+                        <div class="form-group"><label>Stock Quantity:</label><input type="number" id="pStock" required placeholder="e.g. 15"></div>
+                        
+                        <div class="form-group" style="grid-column: 1 / -1;">
+                            <label>Product Details (Description):</label>
+                            <textarea id="pDetail" rows="3" required placeholder="Product ke baare mein yahan likhein (e.g. Fabric, Features, etc.)"></textarea>
+                        </div>
+                    </div>
+                    
+                    <div class="form-group" style="margin-top: 15px;">
+                        <label>Select Photos (1 to 3 photos):</label>
+                        <input type="file" id="pImageFiles" accept="image/*" multiple required style="padding: 8px; background: #f8fafc; border: 1px dashed #cbd5e1; cursor: pointer; border-radius: 8px;">
+                        <small style="color: #64748b; display: block; margin-top: 5px;">💡 Tip: Phone ya Computer ki gallery se <b>ek sath 3 photos select</b> kar sakte hain.</small>
+                    </div>
+
+                    <button type="submit" class="btn-add">Add Product to Store</button>
+                </form>
+            </div>
+
+            <div class="admin-card">
+                <h2>📦 Live Stock Check & Management (Click image to view all photos)</h2>
+                <div style="overflow-x: auto;">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Images</th>
+                                <th>Name</th>
+                                <th>Category</th>
+                                <th>Price</th>
+                                <th>Current Stock</th>
+                                <th>Details</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="adminProductTableBody">
+                            <tr><td colspan="7" class="empty-text">Loading stock data...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- POPUP MODAL FOR MULTI-IMAGES -->
+    <div id="imageModal" class="modal-overlay">
+        <div class="modal-box">
+            <button class="modal-close" onclick="closeImageModal()">&times;</button>
+            <h3 id="modalProductName" style="color: #0f172a; margin-bottom: 5px;">Product Photos</h3>
+            <p style="font-size: 12px; color: #64748b;">Is product ki sabhi images niche di gayi hain:</p>
+            <div id="modalImagesContainer" class="modal-images-grid"></div>
+        </div>
+    </div>
+
+    <!-- INVOICE MODAL (CUSTOMER PANEL STYLE WITH PRINT & DOWNLOAD) -->
+    <div id="invoiceModal" class="invoice-modal-overlay">
+        <div class="invoice-modal-box">
+            <div class="invoice-header">
+                <h2>shopping<span>.kiyaro</span></h2>
+                <p><b>GST No:</b> 05AABCK1234Z1ZV | 📍 Clement Town, Dehradun</p>
+                <p>📞 9259540920 | ✉️ nikhilsahu12390@gmail.com</p>
+            </div>
+
+            <div class="code-box">
+                <h4>🔒 Unique Verification Code</h4>
+                <div id="invUniqueCode" class="code-val">KYR-1001</div>
+                <small style="font-size: 11px; color: #166534;">(Delivery boy yeh code verify karega)</small>
+            </div>
+
+            <div class="invoice-details" id="invCustomerDetails">
+                <!-- Customer info injected dynamically -->
+            </div>
+
+            <table class="invoice-items-table">
+                <thead>
+                    <tr>
+                        <th>Item</th>
+                        <th>Qty</th>
+                        <th style="text-align: right;">Price</th>
+                    </tr>
+                </thead>
+                <tbody id="invItemsTableBody">
+                    <!-- Items injected dynamically -->
+                </tbody>
+            </table>
+
+            <div class="invoice-summary" id="invSummary">
+                <!-- Summary injected dynamically -->
+            </div>
+
+            <p style="font-size: 11px; color: #64748b; text-align: center; margin-bottom: 15px;">
+                <b>Note:</b> Delivery ke time yeh bill aur Unique Code dikhana anivarya hai.
+            </p>
+
+            <div class="invoice-actions-row">
+                <button class="btn-inv-download" onclick="downloadCurrentInvoice()">📥 Download</button>
+                <button class="btn-inv-print" onclick="window.print()">🖨️ Print</button>
+            </div>
+            <button class="btn-inv-close" onclick="closeInvoiceModal()">Close & Finish</button>
+        </div>
+    </div>
+
+    <script>
+        const firebaseConfig = {
+            apiKey: "AIzaSyAlfA3evqybECzLEsXg8uNs-1y01DViAms",
+            authDomain: "shop-f4aca.firebaseapp.com",
+            projectId: "shop-f4aca",
+            storageBucket: "shop-f4aca.firebasestorage.app",
+            messagingSenderId: "1078938249892",
+            appId: "1:1078938249892:web:4ae6fad9234dc7e1a1d431"
+        };
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.firestore();
+
+        let currentInvoiceOrder = null;
+
+        function switchTab(tabId, btnElement) {
+            document.querySelectorAll('.tab-content').forEach(tc => tc.classList.remove('active'));
+            document.querySelectorAll('.tab-btn').forEach(tb => tb.classList.remove('active'));
+            document.getElementById(tabId).classList.add('active');
+            btnElement.classList.add('active');
+        }
+
+        function switchSubTab(paneId, btnElement) {
+            document.querySelectorAll('.sub-tab-pane').forEach(p => p.classList.remove('active'));
+            document.querySelectorAll('.sub-tab-btn').forEach(b => b.classList.remove('active'));
+            document.getElementById(paneId).classList.add('active');
+            btnElement.classList.add('active');
+        }
+
+        // Image Modal Functions
+        function openImageModal(name, imagesJson) {
+            document.getElementById('modalProductName').innerText = name;
+            let container = document.getElementById('modalImagesContainer');
+            container.innerHTML = "";
+
+            let imagesArr = JSON.parse(imagesJson);
+            imagesArr.forEach(imgUrl => {
+                if (imgUrl && imgUrl.trim() !== "") {
+                    let imgTag = document.createElement('img');
+                    imgTag.src = imgUrl;
+                    imgTag.onerror = function() { this.src = 'https://via.placeholder.com/140?text=Invalid+Image'; };
+                    container.appendChild(imgTag);
+                }
+            });
+
+            if (container.children.length === 0) {
+                container.innerHTML = `<p style="color:#ef4444;">Koi image uplabdh nahi hai.</p>`;
+            }
+
+            document.getElementById('imageModal').style.display = 'flex';
+        }
+
+        function closeImageModal() {
+            document.getElementById('imageModal').style.display = 'none';
+        }
+
+        // Invoice Modal Functions
+        function openInvoiceModal(ord) {
+            currentInvoiceOrder = ord;
+            document.getElementById('invUniqueCode').innerText = ord.uniqueCode || 'KYR-1001';
+            
+            document.getElementById('invCustomerDetails').innerHTML = `
+                <b>Order No:</b> ${ord.uniqueCode || 'KYR-1001'}<br>
+                <b>Name:</b> ${ord.name}<br>
+                <b>Phone:</b> ${ord.phone}<br>
+                <b>Address:</b> ${ord.address}<br>
+                <b>Date:</b> ${ord.date || 'N/A'}
+            `;
+
+            let tbody = document.getElementById('invItemsTableBody');
+            tbody.innerHTML = "";
+            if (ord.cartItems) {
+                ord.cartItems.forEach(item => {
+                    let tr = document.createElement('tr');
+                    tr.innerHTML = `
+                        <td>${item.name} (x${item.qty})</td>
+                        <td>${item.qty}</td>
+                        <td style="text-align: right;">Rs. ${item.price * item.qty}</td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+            }
+
+            document.getElementById('invSummary').innerHTML = `
+                <div><span>Subtotal:</span> <b>Rs. ${ord.bill.subtotal}</b></div>
+                <div><span>Delivery Charge:</span> <b>Rs. ${ord.bill.delivery}</b></div>
+                <div><span>GST (5%):</span> <b>Rs. ${ord.bill.gst}</b></div>
+                <div class="grand-total"><span>Grand Total:</span> <span>Rs. ${ord.bill.grandTotal}</span></div>
+            `;
+
+            document.getElementById('invoiceModal').style.display = 'flex';
+        }
+
+        function closeInvoiceModal() {
+            document.getElementById('invoiceModal').style.display = 'none';
+        }
+
+        function downloadCurrentInvoice() {
+            if (!currentInvoiceOrder) return;
+            let ord = currentInvoiceOrder;
+            let billText = `=====================================\n`;
+            billText += `        SHOPPING.KIYARO INVOICE      \n`;
+            billText += `=====================================\n`;
+            billText += `Unique Verification Code: ${ord.uniqueCode}\n`;
+            billText += `GST No: 05AABCK1234Z1ZV\n`;
+            billText += `Address: Clement Town, Dehradun\n`;
+            billText += `Helpline No: 9259540920 | Email: nikhilsahu12390@gmail.com\n`;
+            billText += `-------------------------------------\n`;
+            billText += `Customer Name: ${ord.name}\n`;
+            billText += `Phone Number: ${ord.phone}\n`;
+            billText += `Delivery Address: ${ord.address}\n`;
+            billText += `Date: ${ord.date}\n`;
+            billText += `-------------------------------------\n`;
+            billText += `PURCHASED ITEMS:\n`;
+            ord.cartItems.forEach((item, idx) => {
+                billText += `${idx + 1}. ${item.name} (Qty: ${item.qty}) - Rs. ${item.price * item.qty}\n`;
+            });
+            billText += `-------------------------------------\n`;
+            billText += `Subtotal: Rs. ${ord.bill.subtotal}\n`;
+            billText += `Delivery Charge: Rs. ${ord.bill.delivery}\n`;
+            billText += `GST (5%): Rs. ${ord.bill.gst}\n`;
+            billText += `-------------------------------------\n`;
+            billText += `GRAND TOTAL: Rs. ${ord.bill.grandTotal}\n`;
+            billText += `=====================================\n`;
+            billText += `Note: Delivery ke time yeh bill aur Unique Code dikhana anivarya hai.\n`;
+
+            let blob = new Blob([billText], { type: 'text/plain;charset=utf-8' });
+            let link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            link.download = `kiyaro_invoice_${ord.uniqueCode}.txt`;
+            link.click();
+        }
+
+        window.onclick = function(event) {
+            let imgModal = document.getElementById('imageModal');
+            let invModal = document.getElementById('invoiceModal');
+            if (event.target === imgModal) {
+                imgModal.style.display = 'none';
+            }
+            if (event.target === invModal) {
+                invModal.style.display = 'none';
+            }
+        }
+
+        function fetchOrdersFromFirebase() {
+            db.collection("orders").orderBy("orderNo", "desc").onSnapshot((snapshot) => {
+                let freshContainer = document.getElementById('freshOrdersContainer');
+                let pendingContainer = document.getElementById('pendingOrdersContainer');
+                let deliveredContainer = document.getElementById('deliveredOrdersContainer');
+
+                freshContainer.innerHTML = "";
+                pendingContainer.innerHTML = "";
+                deliveredContainer.innerHTML = "";
+
+                let freshCount = 0;
+                let pendingCount = 0;
+                let deliveredCount = 0;
+
+                if (snapshot.empty) {
+                    freshContainer.innerHTML = `<p class="empty-text">Koi fresh order nahi hai.</p>`;
+                    pendingContainer.innerHTML = `<p class="empty-text">Koi pending order nahi hai.</p>`;
+                    deliveredContainer.innerHTML = `<p class="empty-text">Koi delivered order nahi hai.</p>`;
+                    updateBadges(0);
+                    return;
+                }
+
+                let now = Date.now();
+                snapshot.forEach((docSnap) => {
+                    let ord = docSnap.data();
+                    let docId = docSnap.id;
+
+                    if (ord.status === "Delivered" && ord.deliveredTimestamp) {
+                        let diffDays = (now - ord.deliveredTimestamp) / (1000 * 60 * 60 * 24);
+                        if (diffDays >= 7) {
+                            db.collection("orders").doc(docId).delete();
+                            return;
+                        }
+                    }
+
+                    let currentStatus = ord.status || "Packing me hai";
+                    let itemsListHtml = "";
+                    if (ord.cartItems) {
+                        ord.cartItems.forEach(item => {
+                            itemsListHtml += `<div>• ${item.name} (x${item.qty}) - Rs. ${item.price * item.qty}</div>`;
+                        });
+                    }
+
+                    let statuses = ["Packing me hai", "Pack ho gaya", "Shipping me hai", "Out for delivery", "Delivered"];
+                    let statusButtonsHtml = "";
+
+                    statuses.forEach(st => {
+                        let isActive = (currentStatus === st) ? 'active' : '';
+                        statusButtonsHtml += `<button class="status-btn ${isActive}" onclick="updateOrderStatus('${docId}', '${st}')">${st}</button>`;
+                    });
+
+                    let box = document.createElement('div');
+                    box.className = 'order-box';
+                    box.innerHTML = `
+                        <div class="order-header">
+                            <span>👤 Customer: ${ord.name} (${ord.phone})</span>
+                            <span class="code-badge">🔑 ${ord.uniqueCode || 'KYR-1001'}</span>
+                        </div>
+                        <p style="margin-bottom:8px; font-size:13px;">📍 <b>Address:</b> ${ord.address}</p>
+                        <div style="font-size:13px; background:#fff; padding:10px; border-radius:6px; border:1px solid #e2e8f0; margin-bottom:10px;">
+                            <b>Ordered Items:</b>
+                            ${itemsListHtml}
+                        </div>
+                        <div style="font-size:13px; display:flex; justify-content:space-between; color:#475569; margin-bottom:10px; flex-wrap:wrap; gap:5px;">
+                            <span>Subtotal: Rs. ${ord.bill.subtotal} | Delivery: Rs. ${ord.bill.delivery} | GST: Rs. ${ord.bill.gst}</span>
+                            <b style="color:#ef4444;">Grand Total: Rs. ${ord.bill.grandTotal}</b>
+                        </div>
+                        <div style="font-size:13px; font-weight:bold; margin-top:8px;">Order Status:</div>
+                        <div class="order-actions-bar">
+                            <div class="status-buttons">${statusButtonsHtml}</div>
+                            <button class="btn-invoice-admin" onclick='openInvoiceModal(${JSON.stringify(ord).replace(/"/g, "&quot;")})'>📄 View Invoice</button>
+                        </div>
+                    `;
+
+                    if (currentStatus === "Packing me hai") {
+                        freshCount++;
+                        freshContainer.appendChild(box);
+                    } else if (currentStatus === "Delivered") {
+                        deliveredCount++;
+                        deliveredContainer.appendChild(box);
+                    } else {
+                        pendingCount++;
+                        pendingContainer.appendChild(box);
+                    }
+                });
+
+                if (freshCount === 0) freshContainer.innerHTML = `<p class="empty-text">Koi fresh order nahi hai.</p>`;
+                if (pendingCount === 0) pendingContainer.innerHTML = `<p class="empty-text">Koi pending order nahi hai.</p>`;
+                if (deliveredCount === 0) deliveredContainer.innerHTML = `<p class="empty-text">Koi delivered order nahi hai.</p>`;
+
+                document.getElementById('countFresh').innerText = freshCount;
+                document.getElementById('countPending').innerText = pendingCount;
+                document.getElementById('countDelivered').innerText = deliveredCount;
+                updateBadges(freshCount);
+            });
+        }
+
+        function updateBadges(count) {
+            let badge = document.getElementById('mainFreshBadge');
+            badge.innerText = count;
+            badge.style.display = count > 0 ? 'inline-block' : 'none';
+        }
+
+        function updateOrderStatus(docId, newStatus) {
+            let updateData = { status: newStatus };
+            if (newStatus === "Delivered") {
+                updateData.deliveredTimestamp = Date.now();
+            }
+            db.collection("orders").doc(docId).update(updateData)
+            .catch(err => {
+                alert("Error updating status: " + err.message);
+            });
+        }
+
+        function fetchStockFromFirebase() {
+            db.collection("products").onSnapshot((snapshot) => {
+                let tbody = document.getElementById('adminProductTableBody');
+                tbody.innerHTML = "";
+
+                if (snapshot.empty) {
+                    tbody.innerHTML = `<tr><td colspan="7" class="empty-text">No products added yet.</td></tr>`;
+                    return;
+                }
+
+                snapshot.forEach((doc) => {
+                    let p = doc.data();
+                    let pId = doc.id;
+                    let stockBadge = p.stock > 0 ? `<b style="color:#10b981;">🟢 ${p.stock} units</b>` : `<b style="color:#ef4444;">🔴 Out of Stock</b>`;
+
+                    let imagesArr = p.images || [p.image || "https://via.placeholder.com/48?text=Img"];
+                    let primaryImg = imagesArr[0] || "https://via.placeholder.com/48?text=Img";
+                    let imagesJson = JSON.stringify(imagesArr).replace(/"/g, '&quot;');
+                    
+                    let shortDetail = p.detail ? p.detail.substring(0, 25) + '...' : '-';
+
+                    let tr = document.createElement('tr');
+                    tr.innerHTML = `
+                        <td><img src="${primaryImg}" class="product-thumb" onclick="openImageModal('${p.name.replace(/'/g, "\\'")}', '${imagesJson}')" onerror="this.src='https://via.placeholder.com/48?text=Img'"></td>
+                        <td><b class="clickable-name" onclick="openImageModal('${p.name.replace(/'/g, "\\'")}', '${imagesJson}')">${p.name}</b></td>
+                        <td>${p.category || 'General'}</td>
+                        <td>Rs. ${p.price}</td>
+                        <td>${stockBadge}</td>
+                        <td title="${p.detail || ''}" style="color: #64748b; font-size: 12px;">${shortDetail}</td>
+                        <td><button class="btn-delete" onclick="deleteProductFromFirebase('${pId}')">Delete</button></td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+            });
+        }
+
+        function addNewProductToFirebase(event) {
+            event.preventDefault();
+            let name = document.getElementById('pName').value.trim();
+            let price = parseFloat(document.getElementById('pPrice').value);
+            let category = document.getElementById('pCategory').value;
+            let stock = parseInt(document.getElementById('pStock').value);
+            let detail = document.getElementById('pDetail').value.trim();
+            
+            let fileInput = document.getElementById('pImageFiles');
+            let files = fileInput.files;
+
+            if (files.length === 0) {
+                alert("Kam se kam 1 photo select karein!");
+                return;
+            }
+
+            let images = [];
+            let readersCompleted = 0;
+            let totalFiles = Math.min(files.length, 3);
+
+            for (let i = 0; i < totalFiles; i++) {
+                let reader = new FileReader();
+                reader.onload = function(e) {
+                    images.push(e.target.result);
+                    readersCompleted++;
+                    
+                    if (readersCompleted === totalFiles) {
+                        saveProductToFirestore(name, price, category, stock, detail, images);
+                    }
+                };
+                reader.readAsDataURL(files[i]);
+            }
+        }
+
+        function saveProductToFirestore(name, price, category, stock, detail, images) {
+            let newProd = { 
+                name, 
+                price, 
+                category, 
+                stock, 
+                detail, 
+                image: images[0], 
+                images: images    
+            };
+
+            db.collection("products").add(newProd)
+            .then(() => {
+                document.getElementById('addProductForm').reset();
+                alert('Product successfully added with details and photos!');
+            })
+            .catch((error) => {
+                alert('Error: ' + error.message);
+            });
+        }
+
+        function deleteProductFromFirebase(id) {
+            if (confirm('Kya aap is product ko delete karna chahte hain?')) {
+                db.collection("products").doc(id).delete()
+                .then(() => alert('Deleted successfully.'))
+                .catch((error) => alert('Error: ' + error.message));
+            }
+        }
+
+        fetchOrdersFromFirebase();
+        fetchStockFromFirebase();
+    </script>
+</body>
+</html>
